@@ -1,5 +1,8 @@
 {
   "syncClaudeAiSkills": false,
+  "env": {
+    "LINK_CLI_SKIP_SKILL_INSTALL": "1"
+  },
   "attribution": {
     "commit": "",
     "pr": "",
@@ -300,7 +303,8 @@
   "enabledPlugins": {
     "linear@claude-plugins-official": true,
     "research-library@claude-research": true,
-    "claude-security@claude-plugins-official": true
+    "claude-security@claude-plugins-official": true,
+    "textare@claude-research": true
   },
   "extraKnownMarketplaces": {
     "claude-research": {
@@ -323,12 +327,9 @@
   },
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
+  "skipWorkflowUsageWarning": true,
   "switchModelsOnFlag": false,
   "remoteControlAtStartup": false,
   "agentPushNotifEnabled": false,
-  "skipAutoPermissionPrompt": true,
-  "skipWorkflowUsageWarning": true,
-  "env": {
-    "LINK_CLI_SKIP_SKILL_INSTALL": "1"
-  }
+  "skipAutoPermissionPrompt": true
 }
