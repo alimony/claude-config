@@ -244,6 +244,8 @@ Ask the user if they want to add `{project}` to the available skills listing in 
 
 Check `~/.claude/CLAUDE.md` for the existing skills listing (looks like `Available: django, htmx, ...`) and append the new project name to it.
 
+If `~/.claude/skills` is a symlink into a repository whose `README.md` lists the skills, add the new project to that list too, so the two lists stay the same.
+
 ## Guidelines
 
 ### Quality Over Quantity

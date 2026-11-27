@@ -336,7 +336,7 @@
     "claude-config": {
       "source": {
         "source": "directory",
-        "path": "/Users/markus/Documents/claude-config"
+        "path": "~/Documents/claude-config"
       }
     }
   },
