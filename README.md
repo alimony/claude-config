@@ -7,9 +7,10 @@ Version-controlled [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
 | Path | Purpose |
 |---|---|
 | `CLAUDE.md` | Global instructions that apply to all projects – engineering principles, coding standards, and workflow preferences |
-| `settings.json` | Claude Code settings: permission rules (allow, ask, deny), two `SessionStart` hooks (the link check and the Headroom instructions), model, effort level, plugins, and statusline config |
+| `settings.json` | Claude Code settings: permission rules (allow, ask, deny), the `SessionStart` hooks (the link check, the Headroom instructions and the compaction resume), the `PreCompact` hook, the auto-compact window, model, effort level, plugins, and statusline config |
 | `statusline-command.sh` | Custom statusline showing model, directory, git state, context usage, token counts, and quota or spend pacing |
-| `scripts/` | `headroom-context.sh`, the `SessionStart` hook that adds `headroom-context.md` to a session while Claude Code runs through a local Headroom proxy |
+| `scripts/` | `headroom-context.sh`, the `SessionStart` hook that adds `headroom-context.md` to a session while Claude Code runs through a local Headroom proxy; `compaction-handoff.sh`, the compaction hooks (see [Compaction](#compaction)) |
+| `plugins/` and `.claude-plugin/marketplace.json` | This repository is also a plugin marketplace, `claude-config`. It holds one mod, `compaction-handoff` |
 | `skills/` | Documentation-derived skill files for Django, htmx, React, pytest, Strawberry, Celery, Vercel, Pandoc, Sentry, HackerOne, Linearis, Next.js, Wrangler, Reason, Letterboxd, TMDB, Virtuous CRM+, Headroom, and Resident Advisor (`ra`), plus `sentry-cli`, a guide to the Sentry command-line tool; `writing-standards`, the writing standards that `CLAUDE.md` routes to beyond Default; and `test-suite-audit` (`/test-suite-audit`), which audits a project's test suite and writes a prioritised, evidence-backed report |
 | `install.sh` | Installer that symlinks everything into `~/.claude/` |
 
@@ -63,6 +64,18 @@ The `SessionStart` hooks check and read whichever config dir the session runs fr
 ## Headroom instructions
 
 When `ANTHROPIC_BASE_URL`, `ANTHROPIC_VERTEX_BASE_URL` or `ANTHROPIC_FOUNDRY_BASE_URL` points at `127.0.0.1` or `localhost`, the `SessionStart` hook adds `scripts/headroom-context.md` to the session. It tells Claude how to read the markers that the Headroom proxy leaves in compressed tool output. Without a local proxy, a session gets nothing. To change the instructions, edit `scripts/headroom-context.md`.
+
+## Compaction
+
+Sessions compact at 400K tokens (`autoCompactWindow`), not at the default of about 967K on models with a 1M window. Model quality drops from about 300–400K tokens, and the model writes the compaction summary at that low point. A window below about 256K leaves too little room once `CLAUDE.md`, skills and plugins fill the start of the context. Haiku 5.5 compacts at 100K (`modelSettings.claude-haiku-5-5.autoCompactWindow`), because it costs more per token once a prompt passes 100K. To change the window for one session, start Claude Code with `claude --autocompact <size>`.
+
+Three parts keep work across a compaction. Each agent writes its handoff file to `~/.local/state/claude-handoffs/<session id>.md`, or `<session id>-<agent id>.md` for a subagent.
+
+- **The `compaction-handoff` mod** (`plugins/compaction-handoff/`) adds a warning to an agent's next tool result when its context is within 5% of its compaction point. The warning tells the agent to save its work, write the handoff file and name its path. After a subagent compacts, the mod tells it to read its handoff file. The engine does not report a subagent's own compaction point, so the mod takes the lower of the subagent's window and the main session's compaction point.
+- **The `PreCompact` hook** (`compaction-handoff.sh precompact`) gives the summary a checklist of what to keep, in this order: rules about how to work, word for word; the plan; the changed files and failing tests; the approaches ruled out; the skills in use; and the handoff file's path.
+- **The `SessionStart` hook with the `compact` matcher** (`compaction-handoff.sh resume`) tells the main session to load its skills again and to read its handoff file.
+
+Claude Code reads the mod from this folder, so an edit takes effect after `/reload-plugins`. Run its tests with `claude plugin test plugins/compaction-handoff`. On a new machine, install it with `claude plugin install compaction-handoff@claude-config`.
 
 ## Statusline
 

@@ -1,0 +1,5 @@
+{
+  "name": "compaction-handoff",
+  "version": "0.1.0",
+  "description": "Warns each agent shortly before auto-compaction so it saves its work and writes a handoff file"
+}

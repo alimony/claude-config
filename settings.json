@@ -292,6 +292,25 @@
             "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/headroom-context.sh\""
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/compaction-handoff.sh\" resume"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/scripts/compaction-handoff.sh\" precompact"
+          }
+        ]
       }
     ]
   },
@@ -304,13 +323,20 @@
     "linear@claude-plugins-official": true,
     "research-library@claude-research": true,
     "claude-security@claude-plugins-official": true,
-    "textare@claude-research": true
+    "textare@claude-research": true,
+    "compaction-handoff@claude-config": true
   },
   "extraKnownMarketplaces": {
     "claude-research": {
       "source": {
         "source": "directory",
         "path": "~/Documents/claude-research"
+      }
+    },
+    "claude-config": {
+      "source": {
+        "source": "directory",
+        "path": "/Users/markus/Documents/claude-config"
       }
     }
   },
@@ -323,8 +349,12 @@
     },
     "claude-opus-5-5": {
       "effortLevel": "high"
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 100000
     }
   },
+  "autoCompactWindow": 400000,
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,

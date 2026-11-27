@@ -1,0 +1,11 @@
+{
+  "name": "claude-config",
+  "owner": { "name": "Markus Magnuson" },
+  "plugins": [
+    {
+      "name": "compaction-handoff",
+      "source": "./plugins/compaction-handoff",
+      "description": "Warns each agent shortly before auto-compaction so it saves its work and writes a handoff file"
+    }
+  ]
+}
