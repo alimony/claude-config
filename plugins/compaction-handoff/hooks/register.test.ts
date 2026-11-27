@@ -25,7 +25,7 @@ function engine(on: On, state: { main: number; agent: number; files: string[] })
   on('session.compact', () => ({ messages: MSG }))
 }
 
-async function call($: Parameters<Parameters<typeof test>[1]>[0], agentId?: string) {
+async function call($: Parameters<Extract<Parameters<typeof test>[1], (...args: never[]) => unknown>>[0], agentId?: string) {
   const ran = await $.tool.call({ tool: 'Bash', command: 'ls', ...(agentId ? { agentId } : {}) })
   return ran.context ?? []
 }
@@ -56,4 +56,20 @@ test('a subagent is warned at its own handoff path and pointed at it after compa
   state.agent = 50_000
   const [reread] = await call($, 'a1')
   expect(reread).toContain('Read the handoff file at /home/me/.local/state/claude-handoffs/s1-a1.md')
+})
+
+test('a failed lookup leaves the tool call as the engine answered it, run once', async ($, on) => {
+  let runs = 0
+  on('tool.call', () => {
+    runs++
+    return { result: 'ok', text: 'ok' }
+  })
+  on('session.usage', () => {
+    throw new Error('usage unavailable')
+  })
+
+  const ran = await $.tool.call({ tool: 'Bash', command: 'ls' })
+  expect(ran.text).toBe('ok')
+  expect(ran.context ?? []).toEqual([])
+  expect(runs).toBe(1)
 })

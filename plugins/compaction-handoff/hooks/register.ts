@@ -53,6 +53,8 @@ function warning(tokens: number, limit: number, path: string): string {
   ].join('\n')
 }
 
+// The mod only adds context. When one of its hooks fails, the `.catch` handlers below answer with what the engine
+// settled to, so the tool call or compaction goes on unchanged and nothing beneath runs twice.
 export const register: Register = on => {
   on('tool.call', async ($, e, next) => {
     const ran = await next(e)
@@ -77,7 +79,7 @@ export const register: Register = on => {
     }
 
     return extra.length ? { ...ran, context: [...(ran.context ?? []), ...extra] } : ran
-  })
+  }).catch(($, e, next) => next(e))
 
   on('session.compact', async ($, e, next) => {
     const done = await next(e)
@@ -87,5 +89,5 @@ export const register: Register = on => {
       if (e.agentId) compacted.add(e.agentId)
     }
     return done
-  })
+  }).catch(($, e, next) => next(e))
 }
