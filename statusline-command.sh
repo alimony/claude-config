@@ -19,6 +19,7 @@ eval "$(jq -r '
     @sh "WEEK_PCT=\($r.seven_day.used_percentage | int)",
     @sh "WEEK_RESET=\($r.seven_day.resets_at | int)",
     @sh "SESSION_PCT=\($r.five_hour.used_percentage | int)",
+    @sh "SESSION_RESET=\($r.five_hour.resets_at | int)",
     @sh "GW_PCT=\($r.spend_limit.used_percentage | int)",
     @sh "GW_RESET=\($r.spend_limit.resets_at | int)",
     @sh "GW_USED=\($r.spend_limit.used_usd | str)",
@@ -41,6 +42,32 @@ RESET=$'\033[0m'
 
 # HOME may not be set in the status line's shell
 HOME_DIR=${HOME:-/Users/$USER}
+CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME_DIR/.claude}"
+
+# Subscription or token billing. Claude Code sends rate_limits only after a
+# fresh API response, so a resumed or new session looks like token billing
+# until then. The account's plan is the reliable signal. Claude Code keeps it
+# in .claude.json: inside the config dir for a second account, in HOME for the
+# default one.
+ACCOUNT_FILE="$HOME_DIR/.claude.json"
+[ -n "${CLAUDE_CONFIG_DIR:-}" ] && ACCOUNT_FILE="$CLAUDE_CONFIG_DIR/.claude.json"
+IS_SUB=""
+case $(jq -r '.oauthAccount.organizationType // empty' "$ACCOUNT_FILE" 2>/dev/null) in
+    claude_max|claude_pro) IS_SUB=1 ;;
+esac
+
+# Quota cache. Quotas belong to the account, so the last values any session of
+# this config dir saw stand in until this session gets its own. A window whose
+# reset time has passed is dropped, because its old percent no longer holds.
+LIMITS_CACHE="$CONFIG_DIR/statusline-limits"
+if [ -n "$WEEK_PCT$SESSION_PCT" ]; then
+    printf '%s|%s|%s|%s\n' "$WEEK_PCT" "$WEEK_RESET" "$SESSION_PCT" "$SESSION_RESET" > "$LIMITS_CACHE.$$" 2>/dev/null \
+        && mv -f "$LIMITS_CACHE.$$" "$LIMITS_CACHE" 2>/dev/null
+elif [ -n "$IS_SUB" ] && [ -f "$LIMITS_CACHE" ]; then
+    IFS='|' read -r WEEK_PCT WEEK_RESET SESSION_PCT SESSION_RESET < "$LIMITS_CACHE"
+    case $WEEK_RESET in ''|*[!0-9]*) WEEK_PCT="" ;; *) [ "$WEEK_RESET" -le "$NOW" ] && WEEK_PCT="" ;; esac
+    case $SESSION_RESET in ''|*[!0-9]*) SESSION_PCT="" ;; *) [ "$SESSION_RESET" -le "$NOW" ] && SESSION_PCT="" ;; esac
+fi
 case $DIR in
     "$HOME_DIR") SHORT_DIR="~" ;;
     "$HOME_DIR"/*) SHORT_DIR="~${DIR#"$HOME_DIR"}" ;;
@@ -216,7 +243,7 @@ elif [ -n "$GW_PCT" ] && [ -n "$GW_RESET" ]; then
     window_cal_pct "$GW_RESET" "$GW_PERIOD"
     spend_segment "" "$GW_USED_FMT" "$GW_LIMIT_FMT" "$GW_PCT" "$CAL_PCT"
     session_cost
-elif [ -z "$HAS_LIMITS" ] && [ -n "$HAS_RESPONSE" ]; then
+elif [ -z "$IS_SUB" ] && [ -z "$HAS_LIMITS" ] && [ -n "$HAS_RESPONSE" ]; then
     # Token-based billing (API, Enterprise, a spend-limit account): no rate-limit
     # windows. Show month-to-date spend and this session's spend. Waits for the
     # first API response, because a subscription's rate limits arrive only with
@@ -235,7 +262,6 @@ elif [ -z "$HAS_LIMITS" ] && [ -n "$HAS_RESPONSE" ]; then
     #
     # Both are cached and refreshed in the background while the cached value
     # shows. Each is fetched in the foreground only when it has no cache.
-    CONFIG_DIR="${CLAUDE_CONFIG_DIR:-$HOME_DIR/.claude}"
 
     # The limit resets at 00:00 UTC on the 1st: the usage panel shows that same
     # instant in local time. Local time would be wrong near the boundary for a
