@@ -117,6 +117,40 @@ The pacing marker is the usage percentage minus the calendar percentage of the w
 
 The segment appears after the session's first API response, because Claude Code sends rate limits only from then on. Before that, every account looks token-based, so the status line waits instead of calling the usage endpoint.
 
+## Usage cache
+
+`usage.json` in the account's config dir (`$CLAUDE_CONFIG_DIR`, default `~/.claude/usage.json`) holds the account's latest rate-limit windows. Any tool can read it to see how much of the subscription is used, without a network call or the OAuth token.
+
+```json
+{
+  "version": 1,
+  "observed_at": 1797436100,
+  "source": "statusline",
+  "rate_limits": {
+    "seven_day": {"used_percentage": 40, "resets_at": 1797829200},
+    "five_hour": {"used_percentage": 12, "resets_at": 1797000000}
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `version` | The format version. A change that breaks readers raises it. |
+| `observed_at` | When the reading was taken, in Unix seconds. |
+| `source` | Who wrote it: `statusline`, or another tool's name, such as `bbhunter`. |
+| `rate_limits` | The windows as Claude Code sends them to the status line: `seven_day`, `five_hour` and `spend_limit`, each present only when reported. `used_percentage` runs from 0 to 100; `resets_at` is in Unix seconds. |
+
+Rules for readers:
+- Ignore a window whose `resets_at` has passed: its percentage no longer holds.
+- Pace, as the statusline's marker shows it, is `used_percentage − 100 × (now − (resets_at − 604800)) / 604800` for `seven_day`.
+
+Rules for writers:
+- Write only an observation newer than the file's `observed_at`.
+- Write a temporary file in the same directory, then rename it over `usage.json`, so a reader never sees half a file.
+- Keep the shape above. Add a field rather than change one.
+
+The statusline writes it whenever a session's rate limits change. An idle session keeps sending its last rate limits on every render, so it compares them with what it sent last (kept in `$TMPDIR`) and writes nothing when they are the same. The bbhunter runner writes it when a worker reports its windows.
+
 ## Slash commands
 
 Each command is a skill folder, `skills/<name>/SKILL.md`, and any script it runs lives inside that folder.

@@ -16,6 +16,8 @@ eval "$(jq -r '
     @sh "OUTPUT_TOKENS=\($c.total_output_tokens | int)",
     @sh "HAS_RESPONSE=\(if $c.current_usage then 1 else "" end)",
     @sh "HAS_LIMITS=\(if $r then 1 else "" end)",
+    @sh "LIMITS_JSON=\(if $r then ($r | tojson) else "" end)",
+    @sh "SESSION_ID=\(.session_id | str)",
     @sh "WEEK_PCT=\($r.seven_day.used_percentage | int)",
     @sh "WEEK_RESET=\($r.seven_day.resets_at | int)",
     @sh "SESSION_PCT=\($r.five_hour.used_percentage | int)",
@@ -56,15 +58,35 @@ case $(jq -r '.oauthAccount.organizationType // empty' "$ACCOUNT_FILE" 2>/dev/nu
     claude_max|claude_pro) IS_SUB=1 ;;
 esac
 
-# Quota cache. Quotas belong to the account, so the last values any session of
-# this config dir saw stand in until this session gets its own. A window whose
-# reset time has passed is dropped, because its old percent no longer holds.
-LIMITS_CACHE="$CONFIG_DIR/statusline-limits"
-if [ -n "$WEEK_PCT$SESSION_PCT" ]; then
-    printf '%s|%s|%s|%s\n' "$WEEK_PCT" "$WEEK_RESET" "$SESSION_PCT" "$SESSION_RESET" > "$LIMITS_CACHE.$$" 2>/dev/null \
-        && mv -f "$LIMITS_CACHE.$$" "$LIMITS_CACHE" 2>/dev/null
-elif [ -n "$IS_SUB" ] && [ -f "$LIMITS_CACHE" ]; then
-    IFS='|' read -r WEEK_PCT WEEK_RESET SESSION_PCT SESSION_RESET < "$LIMITS_CACHE"
+# Usage cache: the account's latest rate-limit windows, for this status line and
+# for any other tool (README, "Usage cache"). Quotas belong to the account, so
+# the last values any session of this config dir saw stand in until this
+# session gets its own. A session re-sends its last rate_limits on every
+# render, long after the response that carried them, so it writes only when
+# they differ from what it sent last: an idle session must not overwrite a
+# newer reading with an old one. A window whose reset time has passed is
+# dropped, because its old percent no longer holds.
+USAGE_CACHE="$CONFIG_DIR/usage.json"
+if [ -n "$LIMITS_JSON" ]; then
+    SEEN="${TMPDIR:-/tmp}"
+    SEEN="${SEEN%/}/claude-statusline-limits-${SESSION_ID:-none}"
+    LAST=""
+    [ -f "$SEEN" ] && IFS= read -r LAST < "$SEEN"
+    if [ "$LAST" != "$LIMITS_JSON" ]; then
+        printf '%s\n' "$LIMITS_JSON" > "$SEEN" 2>/dev/null
+        jq -cn --argjson r "$LIMITS_JSON" --argjson t "$NOW" \
+            '{version: 1, observed_at: $t, source: "statusline", rate_limits: $r}' \
+            > "$USAGE_CACHE.$$" 2>/dev/null && mv -f "$USAGE_CACHE.$$" "$USAGE_CACHE" 2>/dev/null
+    fi
+elif [ -n "$IS_SUB" ] && [ -f "$USAGE_CACHE" ]; then
+    eval "$(jq -r '
+        def int: if type == "number" then floor else "" end;
+        .rate_limits as $r |
+        @sh "WEEK_PCT=\($r.seven_day.used_percentage | int)",
+        @sh "WEEK_RESET=\($r.seven_day.resets_at | int)",
+        @sh "SESSION_PCT=\($r.five_hour.used_percentage | int)",
+        @sh "SESSION_RESET=\($r.five_hour.resets_at | int)"
+    ' "$USAGE_CACHE" 2>/dev/null)"
     case $WEEK_RESET in ''|*[!0-9]*) WEEK_PCT="" ;; *) [ "$WEEK_RESET" -le "$NOW" ] && WEEK_PCT="" ;; esac
     case $SESSION_RESET in ''|*[!0-9]*) SESSION_PCT="" ;; *) [ "$SESSION_RESET" -le "$NOW" ] && SESSION_PCT="" ;; esac
 fi
