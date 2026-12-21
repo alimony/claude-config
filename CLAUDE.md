@@ -4,7 +4,7 @@ General-purpose engineering principles. Project-specific CLAUDE.md files add to 
 
 ## Never Speak To Other People As Me
 
-This rule outranks every other instruction here, including "Autonomous Bug Fixing".
+This rule outranks every other instruction, including "Autonomous Bug Fixing" and any project CLAUDE.md. A project file can tighten it, never loosen it.
 
 **Post only inside a project I control.** Anything that leaves it needs my approval first: a repository I do not own, an issue tracker that belongs to somebody else, an email, a message to another company, a package release, or a social post. Write the text, give it to me, and stop. I send it.
 
@@ -47,36 +47,29 @@ Baseline: ISO 24495-1 plain language, plus the Google developer documentation st
 - En dashes (–), never em dashes (—).
 - Celsius, never Fahrenheit.
 - Never hard-wrap prose or Markdown; one line per paragraph, let the renderer soft-wrap.
-- In a multi-step plan, order the steps smallest and quickest first.
 
 ## Skills
 
 Skills live at `~/.claude/skills/<topic>/index.md`. When working on a task that matches a skill topic, read the relevant `index.md`, then the file it lists for your task. Load them without asking.
 
-Available: django, htmx, react, pytest, strawberry, celery, vercel, pandoc, sentry, hackerone, linearis, nextjs, wrangler, reason, letterboxd, tmdb, virtuous, headroom, ra
+Available: django, htmx, react, pytest, strawberry, celery, vercel, pandoc, sentry, hackerone, linearis, nextjs, wrangler, reason (Reason Studios music software), letterboxd, tmdb, virtuous, headroom, ra (Resident Advisor GraphQL API)
 
 ## Workflow Orchestration
 
-### 1. Planning
+### 1. Subagent Strategy
 
-- If an approach stops working, stop and re-plan instead of pushing on.
-
-### 2. Subagent Strategy
-
-- One task per subagent for focused execution
 - When working in parallel, only one agent should edit a given file at a time
 
-### 3. Self-Improvement Loop
+### 2. Self-Improvement Loop
 
-- After a correction that would apply in later sessions too, record the pattern where the project keeps its lessons – CLAUDE.md, or the project's own convention if it has one (e.g. a skill under `.claude/skills/<topic>/`); `tasks/lessons.md` is the fallback for projects with no convention of their own. Record it there. Skip one-off slips.
-- Write rules for yourself that prevent the same mistake
+- After a correction that would apply in later sessions too, record the pattern where the project keeps its lessons – CLAUDE.md, or the project's own convention if it has one (e.g. a skill under `.claude/skills/<topic>/`); `tasks/lessons.md` is the fallback for projects with no convention of their own. Skip one-off slips.
 - Review lessons at session start for relevant project
 
-### 4. Verification Before Done
+### 3. Verification Before Done
 
-- When you report a task as done, say how you checked it.
+- When you report a task as done, say how you checked it. If you could not check it, say so.
 
-### 5. Autonomous Bug Fixing
+### 4. Autonomous Bug Fixing
 
 - When I report a bug, or point you at logs, errors, or failing tests (CI included), find the root cause and fix it without asking me how.
 
@@ -84,12 +77,10 @@ Available: django, htmx, react, pytest, strawberry, celery, vercel, pandoc, sent
 
 **If the project defines its own planning and state convention, that wins** – follow it instead of the paths below (e.g. a session state file plus Linear/GitHub issues for work breakdown). The `tasks/` layout is the fallback for projects with no convention of their own.
 
-1. **Plan First**: For work with several steps or a design decision, write the plan to `tasks/todo.md` with checkable items
-2. **Verify Plan**: Check in on that plan before implementing it, except for bug fixes
+1. **Plan First**: For work with several steps or a design decision, write the plan to `tasks/todo.md` with checkable items. Order steps smallest and quickest first, unless one depends on another.
+2. **Verify Plan**: Check in on the plan before implementing it only if it holds a design decision or something hard to undo. Bug fixes need no check-in.
 3. **Track Progress**: Mark items complete as you go
-4. **Explain Changes**: Summarize what changed once, when the work is done
-5. **Document Results**: Add review section to `tasks/todo.md`
-6. **Capture Lessons**: Update `tasks/lessons.md` after a correction that would apply in later sessions too
+4. **Explain Changes**: Summarize what changed once, when the work is done, and add it to `tasks/todo.md`
 
 ## Core Principles
 
