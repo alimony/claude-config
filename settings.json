@@ -275,9 +275,12 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "opus[1m]",
   "skillOverrides": {
-    "sentry-cli": "off"
+    "sentry-cli": "off",
+    "test-suite-audit": "user-invocable-only",
+    "linkedin-contacts": "user-invocable-only",
+    "i-know-kung-fu": "user-invocable-only"
   },
   "hooks": {
     "SessionStart": [
@@ -320,7 +323,7 @@
     "refreshInterval": 30
   },
   "enabledPlugins": {
-    "linear@claude-plugins-official": true,
+    "linear@claude-plugins-official": false,
     "research-library@claude-research": true,
     "claude-security@claude-plugins-official": true,
     "textare@claude-research": true,
@@ -347,7 +350,7 @@
     "opus": {
       "effortLevel": "high"
     },
-    "claude-opus-5-5": {
+    "claude-opus-5-6": {
       "effortLevel": "high"
     },
     "claude-haiku-5-5": {

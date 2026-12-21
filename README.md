@@ -82,7 +82,7 @@ Claude Code reads the mod from this folder, so an edit takes effect after `/relo
 The custom statusline displays two lines:
 
 ```
-Claude Opus 5.5  ~/my-project on main +1~2?3
+Claude Opus 5.6  ~/my-project on main +1~2?3
 ██████░░░░ 58% | 45.2K in 12.1K out | 42%w △5 · 18%s
 ```
 
