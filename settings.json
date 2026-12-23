@@ -275,7 +275,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
+  "model": "opus",
   "skillOverrides": {
     "sentry-cli": "off",
     "test-suite-audit": "user-invocable-only",
